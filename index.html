@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nicobar — storefront study (demo build)</title>
+<style>
+/* ── Design tokens measured from www.nicobar.com computed styles, 1 Aug 2026 ──
+   Reference serves licensed webfonts (EuclidFlex 300/400, ButlerMedium, NewParisText).
+   Those are not redistributed here. Families below are the closest system stand-ins;
+   the measurable geometry (size / weight / line-height / tracking) matches exactly.   */
+:root{
+  --ff-ui:'Avenir Next',Avenir,Futura,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
+  --ff-dis:Didot,'Bodoni 72','Playfair Display',Georgia,serif;
+  --fs-body:16px; --lh-body:1.65;
+  /* WEIGHT MAPPING — do not "correct" this to 300 to match the reference's number.
+     EuclidFlex ships 200/300/500/700 and has no 400; its 300 and 400 render from the
+     same file (advance 113.0 vs 112.8px), so EuclidFlex 300 is that family's REGULAR.
+     Avenir Next 300 is Ultra Light — visually far thinner. Matching the numeral makes
+     the page read washed out. Map their 300/400 -> 400 here, their 500 -> 600.        */
+  --fw-body:400; --fw-strong:600;
+  --fs-caps:12px; --ls-caps:.10em; --lh-dis:1.36;
+  /* Palette + geometry measured from the live PLP (getBoundingClientRect / getComputedStyle) */
+  /* Text colours sampled from the live PLP. Nicobar's greys are cool/blue-toned
+     (#42-#5B range), not warm brown-greys, and its "muted" tier is far darker
+     than a typical placeholder grey — that was why our type read washed out. */
+  --paper:#FFFFFF; --ink:#1C1B1B; --ink-2:#424A54; --ink-3:#5B6670;
+  --price:#2D333D;               /* prices: #2D333D at weight 400 */
+  --line:#E6E2DA; --maroon:#5A1418; --sun:#F0BE4B; --accent:#8C5A3C;
+  --studio:#F4F1EB;              /* card image ground */
+  --maxw:1600px; --gut:28px;
+  --card-ratio:372/569;          /* measured 0.653, not 3/4 */
+  --grid-gap:5px;                /* measured ~5px gutters, 4-up full bleed */
+  --hdr-h:101px;                 /* measured header height */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--ff-ui);font-size:var(--fs-body);font-weight:var(--fw-body);line-height:var(--lh-body);
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.caps{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+h1,h2,h3{font-family:var(--ff-dis);font-weight:400;line-height:var(--lh-dis);margin:0}
+
+/* demo ribbon — this build is a study, not Nicobar */
+#demo{background:var(--maroon);color:#F6EFE4;text-align:center;padding:7px 14px;
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#demo b{font-weight:500}
+
+#ann{background:var(--sun);text-align:center;padding:6px;font-size:14px;letter-spacing:.216px}
+#ann a{text-decoration:underline;text-underline-offset:3px}
+
+header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+.hdr{max-width:var(--maxw);margin:0 auto;padding:16px var(--gut);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+.word{font-family:var(--ff-dis);font-size:26px;letter-spacing:.20em;text-transform:uppercase;text-align:center}
+.navrow{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut) 12px;display:flex;gap:26px;justify-content:center;flex-wrap:wrap}
+.navrow a{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-2);padding-bottom:2px;border-bottom:1px solid transparent}
+.navrow a:hover,.navrow a.on{color:var(--ink);border-color:var(--ink)}
+.hdr-r{display:flex;gap:18px;justify-content:flex-end;align-items:center;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+.bagdot{background:var(--maroon);color:#fff;border-radius:50%;min-width:18px;height:18px;display:inline-grid;place-items:center;font-size:10px;margin-left:6px}
+
+/* hero */
+.hero{background:var(--maroon);color:#F2E7D5;text-align:center;padding:92px 24px}
+.hero h1{font-size:clamp(34px,5.2vw,64px);letter-spacing:.06em;text-transform:uppercase}
+.hero p{max-width:52ch;margin:16px auto 0;color:#DCCBB4}
+.hero .lnk{display:inline-block;margin-top:26px;border-bottom:1px solid currentColor;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;padding-bottom:3px}
+
+.tiles{max-width:var(--maxw);margin:0 auto;padding:56px var(--gut);display:grid;gap:20px;
+  /* 280px fitted the original three sections but only four of the five departments,
+     stranding Jewellery alone on a second row. 230px lets all five share one row at
+     full width and still wraps to three or two as the viewport narrows. */
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.tile{position:relative;aspect-ratio:3/4;display:grid;place-items:center;text-align:center;overflow:hidden}
+/* Real product photography is often near-white, and a text-shadow alone left the
+   label unreadable on the pale tiles. A scrim sits between the image and the text
+   so the label holds at the same weight whatever the shot behind it. */
+.tile::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(28,27,27,.10) 0%,rgba(28,27,27,.42) 45%,rgba(28,27,27,.58) 100%)}
+.tile>div:last-child{z-index:1}
+.tile h3{font-size:28px;letter-spacing:.10em;text-transform:uppercase;color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.4)}
+.tile span{display:block;margin-top:8px;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);color:#F0E7D8}
+
+/* PLP */
+.plp{max-width:var(--maxw);margin:0 auto;padding:34px 12px 80px}
+.plp-head{text-align:center;margin-bottom:30px}
+.plp-head h1{font-size:30px;letter-spacing:.10em;text-transform:uppercase}
+.plp-head p{color:var(--ink-2);max-width:60ch;margin:10px auto 0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:26px}
+.bar .n{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-2)}
+select,.fld{font:inherit;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;
+  border:1px solid var(--line);background:transparent;padding:7px 10px}
+.layout{display:grid;grid-template-columns:246px 1fr;gap:40px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.rail{display:none}}
+.rail h4{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;margin:0 0 10px;font-weight:400;color:var(--ink-3)}
+.fgrp{border-bottom:1px solid var(--line);padding:14px 0}
+.fgrp summary{cursor:pointer;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;list-style:none}
+.fgrp summary::-webkit-details-marker{display:none}
+.fgrp summary::after{content:'+';float:right;color:var(--ink-3)}
+.fgrp[open] summary::after{content:'–'}
+.fopts{max-height:230px;overflow:auto;margin-top:12px;display:grid;gap:8px}
+.fopts label{display:flex;gap:9px;align-items:center;font-size:14px;color:var(--ink-2);cursor:pointer}
+.grid{display:grid;gap:var(--grid-gap);grid-template-columns:repeat(4,1fr)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{cursor:pointer;padding-bottom:18px}
+.thumb{position:relative;aspect-ratio:var(--card-ratio);overflow:hidden;background:var(--studio)}
+.card:hover .thumb{filter:brightness(.96)}
+.badge{position:absolute;top:10px;left:10px;background:var(--paper);padding:3px 8px;
+  font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#282B30;font-weight:400}
+.oos{position:absolute;inset:0;background:rgba(251,249,245,.72);display:grid;place-items:center;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-2)}
+.card h4{margin:12px 0 4px;font-weight:var(--fw-body);font-size:15px;line-height:1.45}
+.card .pr{font-size:14px;color:var(--price);font-weight:400}
+.sws{display:flex;gap:5px;margin-top:8px}
+.sws i{width:11px;height:11px;border-radius:50%;border:1px solid rgba(0,0,0,.16);display:block}
+.empty{padding:70px 10px;text-align:center;color:var(--ink-2);grid-column:1/-1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{border:1px solid var(--line);padding:5px 11px;font-size:12px;display:flex;gap:7px;align-items:center}
+
+/* PDP */
+.pdp{max-width:var(--maxw);margin:0 auto;padding:26px var(--gut) 90px;display:grid;
+  grid-template-columns:1.15fr .85fr;gap:56px;align-items:start}
+@media(max-width:900px){.pdp{grid-template-columns:1fr;gap:28px}}
+.gal{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.gal .g{aspect-ratio:3/4;overflow:hidden}
+.gal .g:first-child{grid-column:1/-1;aspect-ratio:4/3}
+/* the hero spans, so the rest pair off — an even total leaves the last one alone.
+   Let it span too rather than sit in a half-empty row. */
+.gal .g:last-child:nth-child(even){grid-column:1/-1;aspect-ratio:4/3}
+.crumb{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-3);margin-bottom:16px}
+.pdp h1{font-size:30px;margin-bottom:10px}
+.price{font-size:19px;margin:6px 0 4px}
+.tax{font-size:13px;color:var(--ink-3)}
+.opt{margin-top:26px}
+.opt .lab{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-2);margin-bottom:9px}
+.opts{display:flex;gap:9px;flex-wrap:wrap}
+.sz{border:1px solid var(--line);padding:9px 15px;font-size:14px;min-width:48px;text-align:center}
+.sz[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.sz:disabled{opacity:.32;cursor:not-allowed;text-decoration:line-through}
+.co{display:grid;gap:6px;justify-items:center}
+.co i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:block}
+.co[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
+.co small{font-size:11px;color:var(--ink-3)}
+.add{margin-top:28px;width:100%;background:var(--ink);color:var(--paper);padding:16px;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+.add:disabled{background:var(--ink-3);cursor:not-allowed}
+.acc{margin-top:30px;border-top:1px solid var(--line)}
+.acc details{border-bottom:1px solid var(--line);padding:14px 0}
+.acc summary{cursor:pointer;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;list-style:none}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:'+';float:right}
+.acc details[open] summary::after{content:'–'}
+.acc p,.acc ul{color:var(--ink-2);font-size:15px;margin:12px 0 0}
+.acc ul{padding-left:18px}
+
+/* cart */
+#scrim{position:fixed;inset:0;background:rgba(35,33,31,.34);opacity:0;pointer-events:none;transition:.22s;z-index:50}
+#scrim.on{opacity:1;pointer-events:auto}
+#cart,#gcpanel{position:fixed;top:0;right:0;height:100%;width:min(408px,100%);background:var(--paper);
+  transform:translateX(100%);transition:.26s cubic-bezier(.4,0,.2,1);z-index:60;display:flex;flex-direction:column}
+#cart.on,#gcpanel.on{transform:none}
+.cart-h{padding:22px var(--gut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.cart-b{flex:1;overflow:auto;padding:8px var(--gut)}
+.ci{display:grid;grid-template-columns:66px 1fr auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.ci .im{aspect-ratio:3/4;overflow:hidden}
+.cart-f{padding:20px var(--gut);border-top:1px solid var(--line)}
+.cart-f .row{display:flex;justify-content:space-between;margin-bottom:14px}
+.cart-f button{width:100%;background:var(--ink);color:var(--paper);padding:15px;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+
+/* concierge — three new classes. .gc's padding is .plp's vertical rhythm and the
+   site's gutter token; 62ch is the .plp-head p measure idiom widened so a 7-chip
+   row wraps to two lines. .gc h1 is .pdp h1's value verbatim. .gc-note's 18px is
+   .card's padding-bottom, so the prose cell's baseline lines up with the tiles
+   beside it; 15px / --ink-2 are .acc p's values. .fld extends the select rule
+   above rather than duplicating it — min-width gives the field a body-length
+   target, and the caps transform is lifted for the name field only, because the
+   typed name is echoed into an h1 and 12px uppercase would misstate it. */
+.gc{max-width:62ch;margin:0 auto;padding:34px var(--gut) 80px}
+.gc h1{font-size:30px}
+.gc-note{padding:0 var(--gut) 18px 0;color:var(--ink-2);font-size:15px}
+.fld{min-width:26ch}
+input.fld[type=text]{text-transform:none;letter-spacing:normal;font-size:var(--fs-body)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:52px var(--gut);background:#F5F1E9}
+.fgrid{max-width:var(--maxw);margin:0 auto;display:grid;gap:34px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+footer h5{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;margin:0 0 12px;font-weight:var(--fw-strong)}
+footer li{list-style:none;color:var(--ink-2);font-size:14px;padding:4px 0}
+footer ul{margin:0;padding:0}
+.note{max-width:var(--maxw);margin:34px auto 0;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink-3);line-height:1.7}
+</style>
+</head>
+<body>
+<div id="demo"><b>Demo build</b> — a structural &amp; UX study. Not affiliated with, endorsed by, or operated by Nicobar. Product photography is Nicobar's own, shown here for study and not licensed for redistribution.</div>
+<div id="ann">Complimentary shipping on orders above ₹3,000 · <a href="#/c/gifting">Explore gifting</a></div>
+<header>
+  <div class="hdr">
+    <div class="caps" style="color:var(--ink-2)">India</div>
+    <a class="word" href="#/">Nicobar</a>
+    <div class="hdr-r"><span>Search</span><span>Account</span>
+      <button id="bagbtn">Bag<span class="bagdot" id="bagn">0</span></button></div>
+  </div>
+  <nav class="navrow" id="nav"></nav>
+</header>
+<main id="app"></main>
+<footer>
+  <div class="fgrid">
+    <div><h5>Shop</h5><ul><li>Women</li><li>Men</li><li>Home</li><li>Jewellery</li><li>Gifting</li></ul></div>
+    <div><h5>Help</h5><ul><li>Shipping</li><li>Returns &amp; exchanges</li><li>Size guide</li><li>Track order</li></ul></div>
+    <div><h5>About</h5><ul><li>Our story</li><li>Materials</li><li>Stores</li><li>Careers</li></ul></div>
+    <div><h5>Reach us</h5><ul><li>Mon–Sat, 9:30–17:30 IST</li><li><a href="#/concierge">Gifting concierge</a></li></ul></div>
+  </div>
+  <div class="note" id="prov"></div>
+</footer>
+<div id="scrim"></div>
+<aside id="cart" aria-label="Shopping bag">
+  <div class="cart-h"><span class="caps">Your bag</span><button id="cartx">Close</button></div>
+  <div class="cart-b" id="cartb"></div>
+  <div class="cart-f"><div class="row"><span class="caps">Subtotal</span><span id="sub">₹0</span></div>
+    <button>Proceed to checkout</button></div>
+</aside>
+<aside id="gcpanel" aria-label="Talk to a person"></aside>
+<script src="app.js"></script>
+<script src="concierge.js"></script>
+</body>
+</html>
