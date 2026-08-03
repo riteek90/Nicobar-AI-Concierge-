@@ -58,6 +58,9 @@ header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1p
 .navrow a{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-2);padding-bottom:2px;border-bottom:1px solid transparent}
 .navrow a:hover,.navrow a.on{color:var(--ink);border-color:var(--ink)}
 .hdr-r{display:flex;gap:18px;justify-content:flex-end;align-items:center;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+/* the base button rule resets `font`, which does not carry letter-spacing or
+   text-transform, so Search rendered lower-case and untracked beside Account */
+.hdr-r button{letter-spacing:inherit;text-transform:inherit}
 .bagdot{background:var(--maroon);color:#fff;border-radius:50%;min-width:18px;height:18px;display:inline-grid;place-items:center;font-size:10px;margin-left:6px}
 
 /* hero */
@@ -147,6 +150,8 @@ select,.fld{font:inherit;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
 .add{margin-top:28px;width:100%;background:var(--ink);color:var(--paper);padding:16px;
   font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
 .add:disabled{background:var(--ink-3);cursor:not-allowed}
+#viewcart{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+.add-done{text-align:center;font-size:12.5px;color:#4A6741;margin-top:9px}
 .acc{margin-top:30px;border-top:1px solid var(--line)}
 .acc details{border-bottom:1px solid var(--line);padding:14px 0}
 .acc summary{cursor:pointer;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;list-style:none}
@@ -162,6 +167,28 @@ select,.fld{font:inherit;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
 #cart,#gcpanel{position:fixed;top:0;right:0;height:100%;width:min(408px,100%);background:var(--paper);
   transform:translateX(100%);transition:.26s cubic-bezier(.4,0,.2,1);z-index:60;display:flex;flex-direction:column}
 #cart.on,#gcpanel.on{transform:none}
+
+/* search — the same panel object as the bag and the concierge handoff, dropped
+   from the top instead of in from the right, because it belongs to the header it
+   opens from. Same duration, same easing, same scrim. */
+#sxpanel{position:fixed;top:0;left:0;right:0;background:var(--paper);z-index:60;
+  max-height:min(82vh,760px);display:flex;flex-direction:column;
+  transform:translateY(-100%);transition:.26s cubic-bezier(.4,0,.2,1);border-bottom:1px solid var(--line)}
+#sxpanel.on{transform:none}
+.sx-h{padding:20px var(--gut) 0;display:flex;gap:16px;align-items:center;max-width:var(--maxw);margin:0 auto;width:100%}
+#sxq{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;
+  font-family:var(--ff-dis);font-size:26px;color:var(--ink);outline:none}
+#sxq::placeholder{color:var(--ink-3)}
+#sxq:focus{border-bottom-color:var(--ink)}
+.sx-b{overflow:auto;padding:20px var(--gut) 26px;max-width:var(--maxw);margin:0 auto;width:100%}
+.sx-hit{display:grid;grid-template-columns:54px 1fr auto;gap:16px;align-items:center;
+  padding:10px 8px;margin:0 -8px;text-decoration:none;color:inherit;border-radius:2px}
+.sx-hit.on,.sx-hit:hover{background:var(--studio)}
+.sx-thumb{aspect-ratio:3/4;overflow:hidden;background:var(--studio)}
+.sx-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sx-t{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-ty{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-3)}
+.sx-pr{font-size:14px;color:var(--ink-2);white-space:nowrap}
 .cart-h{padding:22px var(--gut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 .cart-b{flex:1;overflow:auto;padding:8px var(--gut)}
 .ci{display:grid;grid-template-columns:66px 1fr auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
@@ -170,6 +197,122 @@ select,.fld{font:inherit;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
 .cart-f .row{display:flex;justify-content:space-between;margin-bottom:14px}
 .cart-f button{width:100%;background:var(--ink);color:var(--paper);padding:15px;
   font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+.cart-f button:disabled{background:var(--ink-3);cursor:not-allowed}
+.cart-f #cart-go span{opacity:.55;margin:0 4px}
+/* the drawer's three promises, per the live cart */
+.cart-trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px var(--gut);
+  border-bottom:1px solid var(--line);list-style:none;margin:0}
+.cart-trust li{font-size:11px;color:var(--ink-2);text-align:center;line-height:1.35}
+.cart-prog{padding:10px var(--gut);font-size:13px;color:var(--ink-2);background:var(--studio)}
+.cart-prog.on{color:#4A6741}
+.ci-q{display:flex;align-items:center;gap:9px;margin-top:8px}
+.ci-q button{border:1px solid var(--line);width:24px;height:24px;line-height:1;font-size:14px}
+.ci-q span{font-size:13px;min-width:14px;text-align:center}
+.ci-q .ci-rm{border:0;width:auto;margin-left:6px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.ci-eta{font-size:11px;color:var(--ink-3);margin-top:6px;line-height:1.35}
+.cart-gift{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.cart-gift button{width:auto;background:none;color:var(--ink);padding:0;text-transform:none;
+  letter-spacing:normal;font-size:13px;border-bottom:1px solid var(--ink)}
+
+/* ── checkout ─────────────────────────────────────────────────────────────
+   Two columns on desktop, form then summary stacked on mobile — the live
+   layout. The summary is sticky because the shopper refers back to the total
+   while filling seven fields. */
+.co{max-width:var(--maxw);margin:0 auto;padding:34px var(--gut) 90px;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:start}
+.co-form section{padding:0 0 30px;margin-bottom:30px;border-bottom:1px solid var(--line)}
+.co-form section:last-child{border-bottom:0}
+.co h2{font-size:21px;margin:0 0 16px}
+.co-h{display:flex;justify-content:space-between;align-items:baseline}
+.co-link{border-bottom:1px solid var(--line);font-size:14px}
+.co-sub{font-size:13px;color:var(--ink-3);margin:0 0 14px}
+.co-note{font-size:12.5px;color:#8A6D3B;font-style:italic;margin:10px 0 0}
+.co-row{display:flex;gap:12px;flex-wrap:wrap}
+.co-fw{margin-bottom:12px;flex:1 1 100%}
+.co-fw.half{flex:1 1 calc(33% - 12px);min-width:140px}
+/* The global `select` rule is 12px uppercase with caps tracking — right for a
+   sort control, wrong for an address field, where "MAHARASHTRA" is shouting a
+   value the shopper typed in sentence case. */
+.co-in{width:100%;border:1px solid var(--line);background:var(--paper);padding:14px 13px;
+  font-family:var(--ff-ui);font-size:15px;color:var(--ink);outline:none;border-radius:6px;
+  text-transform:none;letter-spacing:normal}
+.co-in:focus{border-color:var(--ink)}
+.co-in.bad{border-color:#A5443A}
+.co-err{font-size:12px;color:#A5443A;margin-top:5px}
+.co-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--ink-2);cursor:pointer}
+.co-ck input{margin-top:2px}
+.co-gate{padding:18px;background:var(--studio);color:var(--ink-2);font-size:14px;border-radius:6px}
+.co-opts{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.co-opt{display:flex;gap:12px;align-items:center;padding:15px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.co-opt:last-child{border-bottom:0}
+.co-opt.on{background:var(--studio)}
+.co-opt.off{opacity:.5;cursor:not-allowed}
+.co-opt div{flex:1;display:flex;flex-direction:column;gap:2px}
+.co-opt b{font-weight:var(--fw-body);font-size:15px}
+.co-opt small{font-size:12.5px;color:var(--ink-3)}
+.co-gst{margin-top:12px;padding:14px;background:var(--studio);border-radius:6px}
+.co-gst ul{margin:0 0 12px;padding-left:18px}
+.co-gst li{font-size:13px;color:var(--ink-2);line-height:1.55;margin-bottom:4px}
+.co-errs{margin:18px 0;padding:14px;border:1px solid #A5443A;border-radius:6px}
+.co-errs b{font-size:14px;color:#A5443A}
+.co-errs ul{margin:8px 0 0;padding-left:18px}
+.co-errs li{font-size:13px;color:var(--ink-2)}
+.co-pay{width:100%;background:var(--ink);color:var(--paper);padding:17px;margin-top:20px;border-radius:6px;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+.co-demo{font-size:12px;color:var(--ink-3);text-align:center;margin:12px 0 0}
+/* summary rail */
+.co-sum{position:sticky;top:20px;background:var(--studio);padding:24px;border-radius:8px}
+.co-line{display:grid;grid-template-columns:58px 1fr auto;gap:13px;align-items:start;margin-bottom:16px}
+.co-line-im{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--paper);border-radius:4px}
+.co-line-im img,.co-line-im svg{width:100%;height:100%;object-fit:cover;display:block}
+.co-qty{position:absolute;top:-7px;right:-7px;background:var(--ink-2);color:var(--paper);
+  border-radius:999px;min-width:19px;height:19px;font-size:11px;display:flex;align-items:center;justify-content:center}
+.co-line-t{font-size:14px;line-height:1.4}
+.co-line-v,.co-line-d{font-size:12px;color:var(--ink-3);margin-top:2px}
+.co-line-p{font-size:14px;white-space:nowrap}
+.co-disc{display:flex;gap:8px;margin:18px 0 12px}
+.co-apply{padding:0 18px;border:1px solid var(--line);background:var(--paper);
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;border-radius:6px}
+.co-offer{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:13px;background:var(--paper);border:1px dashed var(--line);border-radius:6px;margin-bottom:18px}
+.co-offer.on{border-style:solid;border-color:#4A6741}
+.co-offer div{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.co-offer small{font-size:12px;color:var(--ink-3)}
+.co-offer button{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;
+  background:var(--ink);color:var(--paper);padding:9px 15px;border-radius:5px}
+.co-offer.on button{background:none;color:var(--ink-3);padding:0;border-bottom:1px solid var(--line)}
+.co-tag{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:#4A6741}
+.co-cost{margin:0;border-top:1px solid var(--line);padding-top:14px}
+.co-cost div{display:flex;justify-content:space-between;margin-bottom:9px;font-size:14px}
+.co-cost dt,.co-cost dd{margin:0}
+.co-cost .co-total{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-size:20px}
+.co-cost .co-total small{font-size:12px;color:var(--ink-3);margin-right:4px}
+.co-save dd{color:#4A6741}
+.co-free{color:#4A6741}
+.co-mute{color:var(--ink-3);font-size:13px}
+/* pay + confirmation */
+.co-pay-wrap{max-width:var(--maxw);margin:0 auto;padding:60px var(--gut) 120px;display:flex;justify-content:center}
+.co-card{max-width:46ch;width:100%;text-align:center;border:1px solid var(--line);padding:38px;border-radius:8px}
+.co-card h1{font-size:27px;margin:14px 0 12px}
+.co-card p{color:var(--ink-2);font-size:14.5px}
+.co-sim{display:inline-block;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;
+  background:#8A6D3B;color:var(--paper);padding:6px 12px;border-radius:4px}
+.co-back{display:inline-block;margin-top:16px;font-size:14px;color:var(--ink-3)}
+.co-done,.co-empty{max-width:var(--maxw);margin:0 auto;padding:52px var(--gut) 110px}
+.co-empty{text-align:center}
+.co-done h1{font-size:32px;margin:18px 0 10px}
+.co-lead{color:var(--ink-2);max-width:60ch;font-size:15px}
+/* auto-fit across the full page width flung these two columns to opposite
+   edges with a void between them; the receipt reads as one object, so it gets
+   a measure of its own. */
+.co-done-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:52px;
+  margin:34px 0;max-width:900px}
+@media(max-width:720px){ .co-done-grid{grid-template-columns:1fr;gap:32px} }
+.co-done-grid h3{font-size:17px;margin:0 0 8px}
+.co-btn{display:inline-block;background:var(--ink);color:var(--paper);padding:15px 30px;margin-top:18px;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;border-radius:6px}
+@media(max-width:860px){ .co{grid-template-columns:1fr;gap:34px} .co-sum{position:static;order:-1} }
 
 /* concierge — three new classes. .gc's padding is .plp's vertical rhythm and the
    site's gutter token; 62ch is the .plp-head p measure idiom widened so a 7-chip
@@ -184,6 +327,167 @@ select,.fld{font:inherit;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
 .gc-note{padding:0 var(--gut) 18px 0;color:var(--ink-2);font-size:15px}
 .fld{min-width:26ch}
 input.fld[type=text]{text-transform:none;letter-spacing:normal;font-size:var(--fs-body)}
+
+/* concierge chat — the same panel object as the bag, so it inherits the slide,
+   the easing and the scrim. Only what the transcript needs is new; the product
+   card inside it reuses .opt/.lab/.opts/.sz/.add from the PDP unchanged, because
+   the shopper has met that size selector before and it should behave identically
+   here. */
+.ch-h{display:flex;align-items:center;justify-content:space-between;
+  padding:20px var(--gut);border-bottom:1px solid var(--line);flex:0 0 auto}
+.ch-b{flex:1 1 auto;overflow:auto;padding:20px var(--gut);display:flex;flex-direction:column;gap:18px}
+.ch-t{font-size:15px;line-height:var(--lh-body)}
+/* The reason line. .gc-note's page padding is wrong inside a chat bubble, and it
+   wants to sit a shade back from the summary above it — the summary is the
+   answer, this is the note in the margin. */
+.ch-why{padding:0;margin:-2px 0 2px;color:var(--ink-2);font-size:14px;line-height:1.5}
+.ch-t p{margin:0 0 8px}
+.ch-user{align-self:flex-end;max-width:85%;background:var(--studio);padding:10px 14px}
+.ch-assistant{color:var(--ink-2)}
+.ch-hint{font-size:13px;color:var(--ink-3)}
+.ch-more{display:flex;align-items:center;gap:14px;margin-top:4px;font-size:13px;color:var(--ink-3)}
+.ch-more button{border:1px solid var(--line);padding:9px 16px;border-radius:999px;
+  font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink)}
+.ch-more button:hover{border-color:var(--ink);background:var(--studio)}
+/* The wait. A soft pulsing dot plus a phrase that changes every 1.4s — enough
+   motion to read as working, not so much that it competes with the catalogue.
+   The phrase fades between changes so it never snaps. */
+.ch-think{color:var(--ink-3);display:flex;align-items:center;gap:10px}
+.ch-think i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);
+  flex:0 0 auto;animation:chPulse 1.4s ease-in-out infinite}
+.ch-think span{animation:chFade 1.4s ease-in-out infinite}
+@keyframes chPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+@keyframes chFade{0%{opacity:.35}25%,75%{opacity:1}100%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){
+  .ch-think i,.ch-think span{animation:none}
+  .ch-think i{opacity:.6}
+}
+.ch-f{flex:0 0 auto;display:flex;gap:10px;padding:14px var(--gut) 18px;border-top:1px solid var(--line)}
+#chq{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 0;
+  font-family:var(--ff-ui);font-size:15px;color:var(--ink);outline:none}
+#chq:focus{border-bottom-color:var(--ink)}
+.ch-f button{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+/* RESULTS SCROLL SIDEWAYS, AND THAT IS THE POINT.
+   These were a vertical stack of 76px-thumbnail rows — structurally the same
+   object as .ci in the bag, so the panel read as a second cart and the products
+   read as things you had already chosen. A horizontal rail of portrait tiles is
+   the browsing idiom instead: it says "here are options, keep looking", it puts
+   the photograph first at a size worth looking at, and it keeps a long result
+   set from burying the conversation. Scroll-snap so a flick lands on a card. */
+.ch-list{display:flex;gap:12px;margin:12px 0 4px;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  padding-bottom:10px;scrollbar-width:thin}
+.ch-list::-webkit-scrollbar{height:5px}
+.ch-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+/* The rail severs whichever card straddles the panel edge — mid-photograph on
+   one card, mid-button on the next — which reads as a broken layout rather than
+   "there is more this way". A soft trailing mask names it as scroll. Applied
+   only while the rail actually overflows and is not yet scrolled home, so the
+   final card is never dimmed once you have arrived at it. */
+.ch-list.ch-can-scroll:not(.ch-at-end){
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);
+  mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.ch-p{flex:0 0 156px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.ch-p-im{display:block;aspect-ratio:3/4;overflow:hidden;background:var(--studio)}
+.ch-p-im img,.ch-p-im svg{width:100%;height:100%;object-fit:cover;display:block}
+.ch-p-b{display:flex;flex-direction:column;flex:1}
+/* Clamped to two lines and reserved at two lines: a one-line name like "Talha
+   Kurta - Navy" otherwise lifted its price, its SIZE label and its whole chip
+   grid a line above its neighbours', so a rail of cards had no shared
+   horizontal lines to read along. */
+.ch-p-t{font-size:13px;line-height:1.35;color:var(--ink);min-height:2.7em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ch-p-pr{font-size:13px;color:var(--ink-2);margin-top:3px}
+/* the CTA sits on the floor of every tile so a rail of cards has one button line */
+.ch-p .ch-p-cta{margin-top:auto}
+.ch-view{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+/* suggested questions */
+.ch-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.ch-chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12.5px;
+  color:var(--ink-2);text-align:left;line-height:1.3;background:var(--paper)}
+.ch-chip:hover{border-color:var(--ink);color:var(--ink)}
+.ch-chip small{color:var(--ink-3);font-size:11px;margin-left:3px}
+/* The clarifying question. It sits between the count and the rail, so it has to
+   read as part of the same sentence rather than as a filter panel bolted on: no
+   box, no border, no heading in caps — just the question in the concierge's own
+   voice with the chips under it. The rail below is doing the reassuring, which is
+   why this can afford to be quiet. */
+.ch-ask{margin:8px 0 12px}
+.ch-ask-q{font-size:14px;color:var(--ink-2);line-height:1.5;margin-bottom:5px}
+.ch-ask-q:not(:first-child){margin-top:10px}
+/* Declining has to be as easy to find as answering, or the question is a gate.
+   Underlined and quiet: unmistakably a way out, never the thing being pushed. */
+.ch-ask-no{margin-top:10px;font-size:12.5px;color:var(--ink-3);
+  text-decoration:underline;text-underline-offset:3px}
+.ch-ask-no:hover{color:var(--ink-2)}
+.ch-nudge{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ch-nudge-h{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;
+  color:var(--ink-2);margin-bottom:9px}
+.ch-h-a{display:flex;gap:16px;align-items:center}
+#chwide{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--ink-3)}
+/* expanded: the panel becomes a workspace rather than a drawer, and the rails
+   get enough width to show a real spread of the catalogue at once */
+#gcpanel.wide{width:min(1080px,100%)}
+#gcpanel.wide .ch-b,#gcpanel.wide .ch-f,#gcpanel.wide .ch-h{max-width:940px;margin-inline:auto;width:100%}
+#gcpanel.wide .ch-p{flex-basis:184px}
+#gcpanel.wide .ch-user{max-width:60%}
+/* The PDP's .opt has 26px of top margin, which is right on a full page and far
+   too loose stacked inside a chat bubble. */
+/* Seven sizes at PDP scale wrapped to three rows inside a 156px tile and pushed
+   the photograph off the top of the rail. Small enough for four per row keeps
+   the tile a picture with a control under it rather than a control with a
+   thumbnail above it. */
+.ch-opt{margin-top:9px}
+.ch-opt .lab{margin-bottom:5px;font-size:11px}
+/* Fixed 30px boxes in a flex-wrap broke seven sizes into a ragged 5 + 2, and
+   left the selected black chip sitting almost flush on the black Add to bag so
+   the two solids fused into one notched shape. A grid whose column count is
+   balanced against the row count (--sz-cols, set per card) keeps every row
+   full-width, and letting the chips share that width gives "2XL" room to be
+   legible and the strike on a sold-out size room to read as a strike. */
+.ch-opt .opts{display:grid;gap:4px;
+  grid-template-columns:repeat(var(--sz-cols,4),minmax(0,1fr))}
+.ch-opt .sz{padding:4px 2px;min-width:0;width:auto;font-size:11px;text-align:center}
+.ch-p-cta{display:flex;gap:8px;margin-top:14px}
+.ch-add{margin-top:0;padding:9px 14px;font-size:12px;width:auto;flex:1}
+.ch-buy{padding:9px 14px;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
+  text-transform:uppercase;border:1px solid var(--line)}
+.ch-buy:disabled{opacity:.32;cursor:not-allowed}
+.ch-pair,.ch-basket{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ch-pair-h,.ch-basket-h{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
+  text-transform:uppercase;color:var(--ink-2);margin-bottom:10px;
+  display:flex;justify-content:space-between;gap:12px}
+/* The look is a proposal, not a result, so it gets a tinted ground to sit apart
+   from the rail above it. The rule the .ch-basket border draws would double up
+   with the panel's own, so it goes. */
+.ch-look{background:var(--studio);border-top:0;padding:16px var(--gut) 18px;
+  margin-inline:calc(var(--gut) * -1)}
+.ch-look .ch-basket-h span{color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px}
+.ch-look .ch-why{margin:0 0 4px}
+/* The second way to wear it. Same ground so the two read as one offer with two
+   halves, hairline between them so they are not mistaken for one long look, and
+   the top padding tightened because the rule already does the separating. */
+.ch-look-alt{padding-top:14px;border-top:1px solid var(--line)}
+/* One full-width commitment, the same weight as the PDP's own Add to bag. The
+   alternative's is outlined rather than solid: two identical black bars stacked
+   read as two equally-pressed choices, and the first look is the recommendation. */
+.ch-addall{margin-top:14px;width:100%;padding:14px;font-size:var(--fs-caps);
+  letter-spacing:var(--ls-caps);text-transform:uppercase}
+.ch-look-alt .ch-addall{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ch-look-alt .ch-addall:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.ch-addall:disabled{opacity:.38;cursor:not-allowed}
+#chlaunch{position:fixed;right:20px;bottom:20px;z-index:55;background:var(--ink);color:var(--paper);
+  border-radius:999px;padding:13px 22px;font-size:var(--fs-caps);letter-spacing:var(--ls-caps);
+  text-transform:uppercase;box-shadow:0 2px 14px rgba(0,0,0,.16)}
+#chinvite{position:fixed;right:20px;bottom:74px;z-index:55;background:var(--paper);
+  border:1px solid var(--line);padding:16px 18px;max-width:290px;
+  box-shadow:0 2px 18px rgba(0,0,0,.10)}
+#chinvite p{font-size:14px;color:var(--ink-2);margin:0 0 12px;line-height:1.5}
+#chinvite div{display:flex;gap:14px}
+#chinvite button{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase}
+#chinvite button[data-ch-open]{border-bottom:1px solid var(--ink)}
+#chdismiss{color:var(--ink-3)}
+@media(max-width:560px){ #chlaunch{right:14px;bottom:14px} #chinvite{right:14px;left:14px;max-width:none} }
 footer{border-top:1px solid var(--line);margin-top:40px;padding:52px var(--gut);background:#F5F1E9}
 .fgrid{max-width:var(--maxw);margin:0 auto;display:grid;gap:34px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 footer h5{font-size:var(--fs-caps);letter-spacing:var(--ls-caps);text-transform:uppercase;margin:0 0 12px;font-weight:var(--fw-strong)}
@@ -200,7 +504,7 @@ footer ul{margin:0;padding:0}
   <div class="hdr">
     <div class="caps" style="color:var(--ink-2)">India</div>
     <a class="word" href="#/">Nicobar</a>
-    <div class="hdr-r"><span>Search</span><span>Account</span>
+    <div class="hdr-r"><button id="sxbtn">Search</button><span>Account</span>
       <button id="bagbtn">Bag<span class="bagdot" id="bagn">0</span></button></div>
   </div>
   <nav class="navrow" id="nav"></nav>
@@ -216,14 +520,29 @@ footer ul{margin:0;padding:0}
   <div class="note" id="prov"></div>
 </footer>
 <div id="scrim"></div>
+<aside id="sxpanel" aria-label="Search the catalogue">
+  <div class="sx-h">
+    <input id="sxq" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search products">
+    <button id="sxx">Close</button>
+  </div>
+  <div class="sx-b" id="sxbody"></div>
+</aside>
 <aside id="cart" aria-label="Shopping bag">
-  <div class="cart-h"><span class="caps">Your bag</span><button id="cartx">Close</button></div>
+  <div class="cart-h"><span class="caps" id="cart-title">Your bag</span><button id="cartx">Close</button></div>
+  <ul class="cart-trust"><li>15-day easy returns</li><li>Secure payments</li><li>Free shipping above ₹1,000</li></ul>
+  <div class="cart-prog" id="cart-prog"></div>
   <div class="cart-b" id="cartb"></div>
-  <div class="cart-f"><div class="row"><span class="caps">Subtotal</span><span id="sub">₹0</span></div>
-    <button>Proceed to checkout</button></div>
+  <div class="cart-f">
+    <div class="cart-gift">Want to gift wrap? <button id="cart-gift">Add a note</button></div>
+    <div class="row"><span class="caps">Subtotal</span><span id="sub">₹0</span></div>
+    <button id="cart-go" data-co-go disabled>Checkout</button></div>
 </aside>
 <aside id="gcpanel" aria-label="Talk to a person"></aside>
 <script src="app.js"></script>
+<script src="checkout.js"></script>
+<script src="search.js"></script>
+<script src="concierge-search.js"></script>
 <script src="concierge.js"></script>
+<script src="concierge-chat.js"></script>
 </body>
 </html>

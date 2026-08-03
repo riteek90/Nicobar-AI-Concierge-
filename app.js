@@ -2,13 +2,31 @@
    Data: public Shopify catalogue endpoints (facts: titles, prices, options, availability).
    Imagery: generated locally from each product's real colour metafield. No Nicobar assets used. */
 
-/* Product-type → department. The gifting section is a merchandising edit, not a
-   category: 341 of its 485 pieces are homeware and 94 are jewellery, so Home and
-   Jewellery are real browsable ranges derivable from `ty` alone. concierge.js's
-   gcCat() delegates here so there is one classifier, not two. */
+/* Product → department. The gifting section is a merchandising edit, not a
+   category: most of its 485 pieces are homeware and about a fifth jewellery, so
+   Home and Jewellery are real browsable ranges that have to be derived.
+   concierge.js's gcCat() delegates here so there is one classifier, not two.
+
+   THIS USED TO READ `ty` ALONE AND DEFAULT EVERYTHING ELSE TO HOME, which put
+   1,200 of 1,397 products in Home — every "Women Shirts & Tops", every "Men
+   Kurtas", every "Women Dresses", because none of those strings was in either
+   set. It went unnoticed because the two places that consumed it both filtered
+   to gifting first, where the default happened to be right. It stopped being
+   invisible the moment the cross-sell gate and the section filter started
+   trusting it: `sec: House & Home` selected 1,200 pieces of mostly clothing.
+
+   facet-index.json already carries an authoritative section for all 1,397 —
+   Women 627, House & Home 374, Men 285, Jewellery 98, Accessories 13 — built by
+   tools/build-facets.py from the same tags the site itself filters on. So that
+   is what this reads, and `ty` is now only the fallback for a product the facet
+   build could not place. */
 const DEPT_JEWELLERY = new Set(['Earrings','Necklaces','Bracelets','Charms & Pendants','Jewelry','Ring','Brooches & Lapel Pins']);
 const DEPT_APPAREL   = new Set(['Apparel & Accessories','Scarves','Luggage & Bags']);
+const DEPT_FOR_SEC   = {'Men':'apparel', 'Women':'apparel', 'Accessories':'apparel',
+                        'Jewellery':'jewellery', 'House & Home':'home'};
 function deptOf(p){
+  const sec = (typeof SLOTS !== 'undefined' && SLOTS[String(p.id)] || {}).sec;
+  if(DEPT_FOR_SEC[sec]) return DEPT_FOR_SEC[sec];
   const t = p.ty || '';
   if(t===''||t==='shop-bundle')  return 'unclassed';
   if(DEPT_JEWELLERY.has(t))      return 'jewellery';
@@ -276,8 +294,14 @@ function pdp(handle){
       ${p.sz.length?`<div class="opt"><div class="lab">Size</div>
         <div class="opts">${p.sz.map(s=>`<button class="sz" data-sz="${esc(s)}" aria-pressed="${sel.size===s}"
           ${sizeAvail(s)?'':'disabled'}>${esc(s)}</button>`).join('')}</div></div>`:''}
-      <button class="add" id="add" ${ready?'':'disabled'}>
-        ${p.stk===0?'Sold out':(p.sz.length&&!sel.size)?'Select a size':'Add to bag'}</button>
+      ${/* Once this exact colour+size is in the bag, the button stops offering to
+            add it again and offers the way back to the bag instead — the pattern
+            every Indian storefront uses, and the answer to "did that work?" */''}
+      ${inCart(p, sel.colour, sel.size)
+        ? `<button class="add" id="viewcart" data-viewcart>View cart</button>
+           <div class="add-done">Added — ${esc([sel.colour,sel.size].filter(Boolean).join(' · '))}</div>`
+        : `<button class="add" id="add" ${ready?'':'disabled'}>
+            ${p.stk===0?'Sold out':(p.sz.length&&!sel.size)?'Select a size':'Add to bag'}</button>`}
       <div class="acc">
         <details open><summary>Details</summary>
           ${/* 31 gifting pieces carry no product_type; the row rendered as "Category — —",
@@ -298,24 +322,69 @@ function pdp(handle){
 }
 
 /* ── Cart ─────────────────────────────────────────────────────────────────── */
-function addToCart(p){
-  const s=STATE.pdp, key=p.id+'|'+(s.colour||'')+'|'+(s.size||'');
+/* One definition of "this is already in the bag", shared by the PDP and the
+   concierge cards so the two can never disagree about it. The key is the same
+   one addToCart builds, because a different colour or size is a different line. */
+const cartKey = (p, colour, size)=>p.id+'|'+(colour||'')+'|'+(size||'');
+const inCart  = (p, colour, size)=>CART.some(l=>l.key===cartKey(p, colour, size));
+
+/* `silent` is for adding a whole look at once: three sequential calls would each
+   redraw the drawer and each slide it open, so the bag appears to flinch three
+   times. The caller draws and opens once when it is done. */
+function addToCart(p, silent){
+  const s=STATE.pdp, key=cartKey(p, s.colour, s.size);
   const line=CART.find(l=>l.key===key);
-  if(line) line.q++; else CART.push({key,id:p.id,t:p.t,sw:p.sw,colour:s.colour,size:s.size,price:p.pmin,q:1});
-  drawCart(); toggleCart(true);
+  // `h` is carried so the drawer and the checkout summary can find the real
+  // photograph — art() resolves imagery by handle, and without it every line
+  // fell back to a generated silhouette.
+  if(line) line.q++; else CART.push({key,id:p.id,h:p.h,t:p.t,sw:p.sw,colour:s.colour,size:s.size,price:p.pmin,q:1});
+  if(!silent){ drawCart(); toggleCart(true); }
 }
+/* The drawer follows Nicobar's live cart, which carries considerably more than a
+   subtotal: a line count in the heading, a three-column trust bar, a
+   free-shipping progress line, a quantity stepper per line, a per-line delivery
+   promise, a gift-wrap prompt, and a checkout button with the total on it. Each
+   of those answers a question the shopper would otherwise leave the drawer to
+   ask, which is the whole argument for them being there. */
 function drawCart(){
-  document.getElementById('bagn').textContent = CART.reduce((n,l)=>n+l.q,0);
+  const n = CART.reduce((a,l)=>a+l.q,0), sub = CART.reduce((a,l)=>a+l.price*l.q,0);
+  document.getElementById('bagn').textContent = n;
+  const title = document.getElementById('cart-title');
+  if(title) title.textContent = n ? `Cart (${n})` : 'Your bag';
+
+  const gap = 1000 - sub;                                   // live trust bar: free above 1k
+  const prog = document.getElementById('cart-prog');
+  if(prog){
+    prog.innerHTML = !n ? ''
+      : gap > 0 ? `Add ${inr(gap)} more and shipping is on us.`
+                : `Hurray! You get free shipping with this order.`;
+    prog.classList.toggle('on', n > 0 && gap <= 0);
+    prog.style.display = n ? '' : 'none';
+  }
+
+  const eta = new Date(); eta.setDate(eta.getDate()+7);
+  const by = eta.toLocaleString('en-IN',{month:'short', day:'numeric'});
+
   const b=document.getElementById('cartb');
   b.innerHTML = CART.length ? CART.map(l=>`<div class="ci">
-      <div class="im">${art({id:l.id,sw:l.sw})}</div>
+      <div class="im">${art({id:l.id,h:l.h,sw:l.sw})}</div>
       <div><div style="font-size:14px">${esc(l.t)}</div>
         <div style="font-size:12px;color:var(--ink-3)">${[l.colour,l.size].filter(Boolean).map(esc).join(' · ')}</div>
-        <div style="font-size:12px;color:var(--ink-3);margin-top:4px">Qty ${l.q}
-          <button data-rm="${l.key}" style="margin-left:10px;border-bottom:1px solid">Remove</button></div></div>
-      <div style="font-size:14px">${inr(l.price*l.q)}</div></div>`).join('')
+        <div class="ci-q">
+          <button data-q="-1" data-k="${esc(l.key)}" aria-label="Reduce quantity">−</button>
+          <span>${l.q}</span>
+          <button data-q="1" data-k="${esc(l.key)}" aria-label="Increase quantity">+</button>
+          <button class="ci-rm" data-rm="${esc(l.key)}">Remove</button>
+        </div></div>
+      <div style="text-align:right">
+        <div style="font-size:14px">${inr(l.price*l.q)}</div>
+        <div class="ci-eta">Delivery by<br><b>${by}</b></div>
+      </div></div>`).join('')
     : `<p style="color:var(--ink-3);padding:36px 0;text-align:center">Your bag is empty.</p>`;
-  document.getElementById('sub').textContent = inr(CART.reduce((n,l)=>n+l.price*l.q,0));
+
+  document.getElementById('sub').textContent = inr(sub);
+  const go = document.getElementById('cart-go');
+  if(go){ go.disabled = !n; go.innerHTML = n ? `Checkout <span>·</span> ${inr(sub)}` : 'Checkout'; }
 }
 const toggleCart = (on)=>{ document.getElementById('cart').classList.toggle('on',on);
                            document.getElementById('scrim').classList.toggle('on',on); };
@@ -327,8 +396,18 @@ function render(){
   const app=document.getElementById('app');
   if(h[0]==='c'){ if(STATE.sec!==h[1]){STATE.sec=h[1];STATE.filters={};} app.innerHTML=plp(h[1]); }
   else if(h[0]==='p'){ app.innerHTML=pdp(h[1]); }
-  else if(h[0]==='concierge'){ app.innerHTML=conciergeView(h[1]); }
-  else app.innerHTML=home();
+  /* #/concierge was the gifting wizard's page. The wizard is gone and the
+     concierge is a panel now, so the address paints the gifting range behind it
+     and concierge-chat.js opens the panel on the same hash change. */
+  else if(h[0]==='concierge'){ STATE.sec='gifting'; app.innerHTML=plp('gifting'); }
+  else if(h[0]==='checkout'){ toggleCart(false); app.innerHTML=checkoutView(); }
+  else if(h[0]==='pay'){      toggleCart(false); app.innerHTML=payView(); }
+  else if(h[0]==='order'){    toggleCart(false); app.innerHTML=orderView(); }
+  /* Home is not a section, and STATE.sec used to keep whichever one was visited
+     last — so a guest who looked at menswear, came home and asked the concierge
+     for "kurta" was still being read as browsing menswear, and quietly given men's
+     kurtas without being asked. */
+  else { STATE.sec=null; STATE.filters={}; app.innerHTML=home(); }
   // prefix, not equality: sub-routes like #/c/women and #/concierge/2 must still light their row
   document.querySelectorAll('#nav a').forEach(a=>{ const href=a.getAttribute('href');
     a.classList.toggle('on', href==='#/' ? (location.hash===''||location.hash==='#/') : location.hash.startsWith(href)); });
@@ -337,21 +416,37 @@ function render(){
   if(location.hash!==lastHash){ lastHash=location.hash; window.scrollTo(0,0); }
 }
 document.addEventListener('click',e=>{
-  if(conciergeClick(e)) return;
+  /* The gifting wizard used to claim clicks here before anything else, via
+     conciergeClick(). That wizard is gone and the hook went with it; the chat
+     panel registers its own listener in concierge-chat.js rather than being
+     dispatched from inside this one. */
   const go=e.target.closest('[data-go]');           if(go){ location.hash='#/p/'+go.dataset.go; return; }
   const co=e.target.closest('[data-co]');           if(co){ STATE.pdp.colour=co.dataset.co; render(); return; }
   const sz=e.target.closest('[data-sz]');           if(sz){ STATE.pdp.size=sz.dataset.sz; render(); return; }
-  if(e.target.id==='add'){ addToCart(PRODUCTS.find(p=>p.h===STATE.pdp.h)); return; }
+  if(e.target.id==='add'){ addToCart(PRODUCTS.find(p=>p.h===STATE.pdp.h)); render(); return; }
+  if(e.target.closest('[data-viewcart]')){ toggleCart(true); return; }
   const clr=e.target.closest('[data-clr-g]');
   if(clr){ STATE.filters[clr.dataset.clrG]?.delete(clr.dataset.clrV); render(); return; }
   if(e.target.id==='clrall'||e.target.id==='clrall2'){ STATE.filters={}; render(); return; }
   if(e.target.id==='bagbtn') toggleCart(true);
   if(e.target.id==='cartx'||e.target.id==='scrim') toggleCart(false);
   const rm=e.target.closest('[data-rm]');
-  if(rm){ CART=CART.filter(l=>l.key!==rm.dataset.rm); drawCart(); }
+  if(rm){ CART=CART.filter(l=>l.key!==rm.dataset.rm); drawCart(); if(location.hash.startsWith('#/checkout')) render(); return; }
+  const q=e.target.closest('[data-q]');
+  if(q){
+    const line=CART.find(l=>l.key===q.dataset.k);
+    if(line){
+      line.q += Number(q.dataset.q);
+      // Stepping the last unit off a line removes it, which is what the − button
+      // reads as at quantity 1; a line sitting at zero is not a state the shopper
+      // asked for.
+      if(line.q < 1) CART = CART.filter(l=>l.key!==line.key);
+      drawCart(); if(location.hash.startsWith('#/checkout')) render();
+    }
+    return;
+  }
 });
 document.addEventListener('change',e=>{
-  if(conciergeChange(e)) return;
   if(e.target.id==='sort'){ STATE.sort=e.target.value; render(); return; }
   if(e.target.dataset.g){
     const g=e.target.dataset.g;
@@ -366,9 +461,17 @@ Promise.all([
   fetch('data/products.json').then(r=>r.json()),
   fetch('data/facets.json').then(r=>r.json()).catch(()=>({})),
   // absent until tools/fetch-images.py has been run; every tile falls back to the silhouette
-  fetch('data/images.json').then(r=>r.json()).catch(()=>({}))
-]).then(([p,f,im])=>{
-  PRODUCTS=p; FACETS=f; IMAGES=im;
+  fetch('data/images.json').then(r=>r.json()).catch(()=>({})),
+  // absent until tools/build-facets.py has been run; the concierge then has no
+  // slots to search on and falls back to the keyword index, which is a worse
+  // concierge but still a working storefront
+  fetch('data/facet-index.json').then(r=>r.json()).catch(()=>({})),
+  fetch('data/slot-vocab.json').then(r=>r.json()).catch(()=>({})),
+  // absent until tools/fetch-copy.py has been run; the concierge then explains a
+  // result set from its facets alone, which is a thinner reason but still a true one
+  fetch('data/copy.json').then(r=>r.json()).catch(()=>({}))
+]).then(([p,f,im,sl,vc,cp])=>{
+  PRODUCTS=p; FACETS=f; IMAGES=im; SLOTS=sl; VOCAB=vc; COPY=cp;
   document.getElementById('nav').innerHTML =
     SECTIONS.map(s=>`<a href="#/c/${s.k}">${s.label}</a>`).join('') +
     `<a href="#/concierge">Gifting concierge</a>` +

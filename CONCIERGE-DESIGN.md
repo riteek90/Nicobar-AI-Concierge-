@@ -1,5 +1,39 @@
 # Gifting Concierge — design specification
 
+> ## SUPERSEDED IN PART — read this first.
+>
+> This document specified a **three-screen form** at `#/concierge`: pick a relationship,
+> pick an occasion, pick a budget, receive baskets. That form no longer exists. The
+> concierge is now a **natural-language panel that lives at platform level**
+> (`concierge-chat.js`), covering the whole 1,397-product catalogue rather than the 485
+> gifting pieces alone.
+>
+> **What survived, unchanged and still authoritative below:** the recommender. The scoring
+> terms (§2), the greedy composer with its type-and-swatch diversity constraints (§3.6),
+> the basket score, and the rationale writer are the same code, still in `concierge.js`,
+> still covered by `tools/sweep.js` at 13,699 baskets. None of it ever assumed a form — it
+> only needed a brief, and `gcBriefFrom()` now assembles that brief from conversation.
+>
+> **What is gone:** `gcIntake1/2/3`, the pill chrome, the crumb, the thinking dwell, the
+> eight view states, and the route itself. `#/concierge` redirects into the chat with
+> gifting primed. §1, §3.1–3.5 and §3.7–3.10 describe that removed surface and are kept
+> only as the record of why those choices were made.
+>
+> **Two amendments the rewrite forced**, both in `gcRationale`. A form guaranteed a
+> register and an occasion because it would not proceed without them; a conversation does
+> not. The register clause printed *"Every piece leans null, the way you asked"* and the
+> relationship clause *"usually right for a undefined"*. Each clause is now conditional on
+> the term that earns it — the rule §4's relationship clause already followed, extended to
+> the rest. 2,100 rationales across 1,050 briefs now leak nothing.
+>
+> **One correction to §0.** That table reports `Filterlength_`, `Filteroccasion_` and
+> friends as near-absent. They are not: `data/products.json` truncates `tags` to the first
+> eight alphabetically, which cuts every prefix sorting after `Filterclass_`.
+> `tools/build-facets.py` reads the catalogue spreadsheet instead and recovers them —
+> class 99.9%, colour 93.6%, material 96.2%, pattern 53.7%, length 46.2%, occasion 43.0%,
+> fit 39.9%, sleeve 37.4%. That uneven coverage is exactly what the hard/soft filter split
+> in `concierge-search.js` exists to handle.
+
 > **Amendments since first build.** This document is the design as specified; four things
 > in it are no longer what ships. Read `concierge.js` as the authority where they conflict.
 >
@@ -18,6 +52,14 @@
 > 4. **§4 — the relationship clause in the rationale is now conditional.** It prints only when the
 >    relationship term actually moved the basket, so the copy never claims a fit the ranking
 >    did not produce.
+> 5. **§2/§3.6 — the shortlist is six deep and genuinely ranked.** The basket score specified in
+>    §2 was never built either, so baskets came back in the order the greedy composer happened to
+>    assemble them, and confidence then truncated that to three, two or one. `gcBasketScore` now
+>    orders them and confidence only chooses the register. Up to six show, split into
+>    *Closest to your brief* and *Also worth considering* at the widest score gap. A piece may
+>    anchor at most two sets, and only once every fresh combination has failed — the twelve-product
+>    Womenswear pool cannot otherwise reach more than two ideas. 65% of briefs now reach six;
+>    Womenswear and Jewellery under ₹3,000 reach two to four, which is the range, not a setting.
 >
 > `tools/sweep.js` runs all 2,800 expressible briefs and asserts the invariants below.
 

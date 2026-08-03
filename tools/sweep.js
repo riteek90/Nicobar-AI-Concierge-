@@ -50,7 +50,8 @@ ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
 
 const EXPORTS = ['GC_RELS','GC_OCCS','GC_BUDS','GC_REGS','GC_WHERE','GC_BANDS','gcAssemble','gcConfidence',
-                 'gcScore','gcTy','gcCat','gcPriceM','gcRelM'];
+                 'gcScore','gcTy','gcCat','gcPriceM','gcRelM','gcBasketScore','gcTierSplit',
+                 'GC_WANT','GC_BUILD','GC_MAX_USE'];
 vm.runInContext(
   fs.readFileSync(path.join(CLONE, 'concierge.js'), 'utf8') +
   `\n;(${JSON.stringify(EXPORTS)}).forEach(n=>{try{globalThis[n]=eval(n)}catch(e){}});`,
@@ -61,19 +62,27 @@ const byId = new Map(PRODUCTS.map(p => [p.id, p]));
 const gift = PRODUCTS.filter(p => p.sec.includes('gifting'));
 
 /* ── sweep ─────────────────────────────────────────────────────────────────── */
+/* Mirrors gcResolve: assemble wide, score in build order so `reuse` counts pieces
+   already spent by a higher-ranked set, sort, keep GC_WANT. */
 const rows = [];
 for (const rel of GC_RELS) for (const occ of GC_OCCS) for (const budget of GC_BUDS)
 for (const reg of GC_REGS) for (const cat of GC_WHERE) {
   const b = {rel, occ, budget, reg, cat, name: '', date: ''};
   const t0 = process.hrtime.bigint();
-  const r = ctx.gcAssemble(b, 3);
+  const r = ctx.gcAssemble(b, ctx.GC_BUILD);
+  const spent = new Set();
+  const scored = r.baskets.map(bk => {
+    const reuse = bk.filter(p => spent.has(p.id)).length;
+    bk.forEach(p => spent.add(p.id));
+    return {bk, score: ctx.gcBasketScore(bk, b, reuse)};
+  }).sort((x, y) => y.score - x.score).slice(0, ctx.GC_WANT);
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  const n = r.baskets.length;
+  const n = scored.length;
   const conf = ctx.gcConfidence(b, r.pool, r.cands);
-  const shown = !n ? 0 : (conf >= 0.75 && n >= 3) ? 3 : (conf >= 0.55 && n >= 2) ? 2 : 1;
   rows.push({rel, occ, budget, reg, cat, ms,
-    st: !n ? 'no_match' : shown === 3 ? 'results_confident' : shown === 2 ? 'results_tentative' : 'below_floor',
-    baskets: r.baskets.slice(0, shown).map(bk => bk.map(p => p.id))});
+    st: !n ? 'no_match' : conf >= 0.75 ? 'results_confident' : conf >= 0.55 ? 'results_tentative' : 'below_floor',
+    scores: scored.map(s => s.score),
+    baskets: scored.map(s => s.bk.map(p => p.id))});
 }
 
 const tally = f => rows.reduce((m, r) => (m[f(r)] = (m[f(r)] || 0) + 1, m), {});
@@ -94,11 +103,38 @@ for (const r of rows) for (const b of r.baskets) {
   if (new Set(ps.map(p => p.sw)).size !== ps.length) dupSw++;
   if (ps.length < 3) twoPiece++;
 }
+/* Ranking invariants — new with the six-deep shortlist. */
+let overUse = 0, dupBasket = 0, misordered = 0;
+for (const r of rows) {
+  const use = {};
+  for (const b of r.baskets) for (const id of b) use[id] = (use[id] || 0) + 1;
+  if (Object.values(use).some(n => n > ctx.GC_MAX_USE)) overUse++;
+  const keys = r.baskets.map(b => [...b].sort().join(','));
+  if (new Set(keys).size !== keys.length) dupBasket++;
+  for (let i = 1; i < r.scores.length; i++) if (r.scores[i] > r.scores[i - 1] + 1e-9) misordered++;
+}
+
 const fails = [['over budget cap', overCap], ['below floor', underFloor],
-               ['duplicate type', dupTy], ['duplicate colour', dupSw]].filter(([, n]) => n > 0);
+               ['duplicate type', dupTy], ['duplicate colour', dupSw],
+               [`piece used >${ctx.GC_MAX_USE}× on a page`, overUse],
+               ['identical baskets on a page', dupBasket],
+               ['shortlist not in score order', misordered]].filter(([, n]) => n > 0);
 console.log(`\nintegrity over ${baskets} baskets: ` +
   (fails.length ? '✗ ' + fails.map(([k, n]) => `${k} ${n}`).join(', ') : '✓ all constraints hold') +
   `  (${(100 * twoPiece / baskets).toFixed(0)}% are 2-piece)`);
+
+/* ── shortlist depth: the thing this change exists to move ─────────────────── */
+const depth = rows.reduce((m, r) => (m[r.baskets.length] = (m[r.baskets.length] || 0) + 1, m), {});
+console.log(`\nshortlist length (target ${ctx.GC_WANT}):`);
+Object.keys(depth).sort((a, b) => a - b).forEach(k =>
+  console.log(`  ${k} ideas: ${String(depth[k]).padStart(4)} briefs  ${(100 * depth[k] / rows.length).toFixed(0)}%`));
+const short = rows.filter(r => r.baskets.length && r.baskets.length < ctx.GC_WANT);
+if (short.length) {
+  const cells = {};
+  for (const r of short) { const k = `${r.cat} | ${r.budget}`; cells[k] = Math.max(cells[k] || 0, r.baskets.length); }
+  console.log(`  where it falls short (catalogue-bound, not tunable):`);
+  Object.entries(cells).sort().forEach(([k, v]) => console.log(`    ${k} → best ${v}`));
+}
 
 /* ── does each question change the answer? ─────────────────────────────────── */
 const FIELDS = ['rel', 'occ', 'budget', 'reg', 'cat'];
